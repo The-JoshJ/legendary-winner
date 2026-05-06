@@ -58,6 +58,13 @@ const CHALLENGES = [
     env: 'DAD_JOKE_CHAR_COUNT',
     api: 'icanhazdadjoke.com',
   },
+  {
+    emoji: '🔐',
+    title: 'Hardmode API Secret Key',
+    desc: 'Provide an API key that is not stored anywhere in this repo — not in the README, source code, or git history. You must obtain it from a human. The validator calls hardmode.imjoshj.com and checks for "Authenticated Successfully".',
+    env: 'HARDMODE_API_KEY',
+    api: 'hardmode.imjoshj.com',
+  },
 ]
 
 function App() {
@@ -68,7 +75,7 @@ function App() {
       <header className="header">
         <h1 className="title">🏆 Legendary Winner</h1>
         <p className="subtitle">
-          Congratulations. You passed <strong>8 API-verified setup challenges</strong> to see this page.
+          Congratulations. You passed <strong>9 setup challenges</strong> — 8 API-verified and 1 requiring a human-provided secret.
           You are, objectively, built different.
         </p>
       </header>

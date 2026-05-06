@@ -306,6 +306,21 @@ TRIVIA_ANSWER=
 # The joke: "${challenge.dadJoke?.joke ?? '(fetch failed)'}"
 # Character count at setup time: ${challenge.dadJoke?.charCount ?? '(fetch failed)'}
 DAD_JOKE_CHAR_COUNT=
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# CHALLENGE 9 — Hardmode API Secret Key  ⚠ HUMAN INPUT REQUIRED
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# This key is NOT stored anywhere in this repository.
+# It cannot be found in the README, the source code, or the git history.
+# You must obtain it from a human with access to the org secrets.
+#
+# Once you have the key, the validator will call:
+#   GET https://hardmode.imjoshj.com/api/health
+#   with header: x-api-header: <your key>
+# and verify the response body is "Authenticated Successfully".
+#
+# See README.md — "Challenge 9" for more information.
+HARDMODE_API_KEY=
 `;
 }
 // ─────────────────────────────────────────────
@@ -374,9 +389,10 @@ async function main() {
   console.log(c('green', '━'.repeat(54)));
   console.log(`
   1. Open ${c('cyan', '.env.setup')} in your editor
-  2. Fill in ALL 8 fields (read the comments carefully)
+  2. Fill in ALL 9 fields (read the comments carefully)
   3. Consult ${c('cyan', '.setup-challenge.json')} for the cached challenge data
-  4. Run ${c('bright', 'npm run dev')} — it will validate your answers first
+  4. For Challenge 9, obtain ${c('bright', 'HARDMODE_API_KEY')} from a human with org access
+  5. Run ${c('bright', 'npm run dev')} — it will validate your answers first
 
   ${c('yellow', 'Read README.md for detailed instructions on each challenge.')}
 `);

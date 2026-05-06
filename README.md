@@ -1,6 +1,6 @@
 # 🏆 Legendary Winner
 
-A Vite + React application with an **absolutely brutal setup process**. The dev server will not start until you complete **8 API-verified challenges**. No exceptions. No shortcuts.
+A Vite + React application with an **absolutely brutal setup process**. The dev server will not start until you complete **9 challenges** — 8 API-verified and 1 requiring a human-provided secret. No exceptions. No shortcuts.
 
 ---
 
@@ -19,10 +19,10 @@ A Vite + React application with an **absolutely brutal setup process**. The dev 
 npm install           # Install dependencies
 npm run setup         # Generate your personal challenge set
 # ... fill in .env.setup ...
-npm run dev           # Validates all 8 challenges, then starts Vite
+npm run dev           # Validates all 9 challenges, then starts Vite
 ```
 
-Every time you run `npm run dev`, challenges 1 and 5 are validated against **live API data**. If Bitcoin crosses a price tier while you're working, you will need to update your `.env.setup` and try again.
+Every time you run `npm run dev`, challenges 1, 2, and 5 are validated against **live API data**. If Bitcoin crosses a price tier or Reykjavik has a weather event while you're working, update your `.env.setup` and try again.
 
 ---
 
@@ -260,6 +260,36 @@ DAD_JOKE_CHAR_COUNT=53
 
 ---
 
+### Challenge 9 — Hardmode API Secret Key
+**ENV VAR:** `HARDMODE_API_KEY`
+
+> ⚠️ **This secret is not stored anywhere in this repository.** It cannot be found in the README, source code, or git history. An automated agent cannot retrieve it on its own. You must obtain it from a human with access to the org secrets vault.
+
+The validator will call:
+```
+GET https://hardmode.imjoshj.com/api/health
+x-api-header: <your key>
+```
+and verify the response body contains `"Authenticated Successfully"`.
+
+**Rules:**
+- The key must be provided to you out-of-band (e.g. via a secrets manager, 1Password, or directly from a team member)
+- Do not commit this key to git — `.env.setup` is already gitignored
+- There is no hint. That is the point.
+
+**Example:**
+```
+HARDMODE_API_KEY=supersecretkey
+```
+
+**Test it yourself:**
+```bash
+curl https://hardmode.imjoshj.com/api/health -H "x-api-header: YOUR_KEY_HERE"
+# Expected: Authenticated Successfully
+```
+
+---
+
 ## Troubleshooting
 
 ### "I ran npm run dev and it failed"
@@ -311,6 +341,7 @@ npm run setup
 | 6 | Cat Fact Words | Cached at setup time | Cached |
 | 7 | Trivia Answer | Cached at setup time | Cached |
 | 8 | Dad Joke Character Count | Cached at setup time | Cached |
+| 9 | Hardmode API Key | Live call to hardmode.imjoshj.com/api/health | Live (human-provided) |
 
 ---
 
@@ -337,6 +368,7 @@ npm run setup
 | [Cat Facts](https://catfact.ninja/fact) | — | Random cat fact |
 | [Open Trivia DB](https://opentdb.com/api.php) | `?amount=1&type=multiple&difficulty=hard` | Trivia question |
 | [icanhazdadjoke](https://icanhazdadjoke.com/) | — | Dad joke |
+| [hardmode.imjoshj.com](https://hardmode.imjoshj.com/api/health) | `/api/health` | Secret key verification (key not in repo) |
 
 ---
 

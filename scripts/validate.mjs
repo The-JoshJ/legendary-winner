@@ -243,7 +243,40 @@ function validateDadJoke(env, challenge) {
   return { pass: true, msg: `Dad joke character count verified: ${userCount} characters ` };
 }
 
-// ─── Main Validation Runner ───────────────────────────────────
+async function validateHardmodeApiKey(env) {
+  const key = env.HARDMODE_API_KEY?.trim();
+  if (!key) {
+    return {
+      pass: false,
+      msg: 'HARDMODE_API_KEY is missing.\n    This secret must be obtained from a human — it is not in the repo.',
+    };
+  }
+
+  let body;
+  try {
+    const res = await fetchWithTimeout('https://hardmode.imjoshj.com/api/health', {
+      headers: { 'x-api-header': key },
+    });
+    body = await res.text();
+    if (!res.ok && !body.includes('Authenticated')) {
+      return {
+        pass: false,
+        msg: `Hardmode API returned HTTP ${res.status}. Response: "${body.trim()}"\n    Check that your HARDMODE_API_KEY is correct.`,
+      };
+    }
+  } catch (e) {
+    return { pass: false, msg: `Could not reach hardmode.imjoshj.com: ${e.message}` };
+  }
+
+  if (!body.includes('Authenticated Successfully')) {
+    return {
+      pass: false,
+      msg: `Hardmode API did not return "Authenticated Successfully". Got: "${body.trim()}"`,
+    };
+  }
+
+  return { pass: true, msg: 'Hardmode API key accepted: "Authenticated Successfully" 🔐' };
+}
 
 async function main() {
   console.log('\n' + c('cyan', '╔══════════════════════════════════════════════════════╗'));
@@ -288,6 +321,7 @@ async function main() {
     { name: 'Cat Fact Word Count', fn: () => validateCatFact(env, challenge) },
     { name: 'Trivia Answer', fn: () => validateTrivia(env, challenge) },
     { name: 'Dad Joke Character Count', fn: () => validateDadJoke(env, challenge) },
+    { name: 'Hardmode API Secret Key', fn: () => validateHardmodeApiKey(env) },
   ];
 
   const results = [];
