@@ -95,31 +95,32 @@ async function validateOsrsWhip(env) {
   return { pass: true, msg: `Abyssal Whip price accepted (${userPrice.toLocaleString()} gp, live: ${livePrice.toLocaleString()} gp)` };
 }
 
-async function validateDeveloperName(env) {
-  const name = env.DEVELOPER_NAME?.trim();
-  if (!name) return { pass: false, msg: 'DEVELOPER_NAME is missing.' };
+async function validateReykjavikTemp(env) {
+  const userTemp = parseInt(env.REYKJAVIK_TEMP_C, 10);
+  if (isNaN(userTemp)) {
+    return { pass: false, msg: 'REYKJAVIK_TEMP_C is missing or not an integer.' };
+  }
 
-  let predictedAge;
+  let liveRaw;
   try {
-    const res = await fetchWithTimeout(`https://api.agify.io/?name=${encodeURIComponent(name)}`);
+    const res = await fetchWithTimeout(
+      'https://api.open-meteo.com/v1/forecast?latitude=64.1355&longitude=-21.8954&current=temperature_2m&timezone=auto'
+    );
     const data = await res.json();
-    predictedAge = data.age;
+    liveRaw = data.current.temperature_2m;
   } catch (e) {
-    return { pass: false, msg: `Agify API failed: ${e.message}` };
+    return { pass: false, msg: `Open-Meteo API failed: ${e.message}` };
   }
 
-  if (predictedAge === null || predictedAge === undefined) {
-    return { pass: false, msg: `Agify has no age data for "${name}". Pick a more common name.` };
-  }
-
-  if (predictedAge < 21) {
+  const liveRounded = Math.round(liveRaw);
+  if (userTemp !== liveRounded) {
     return {
       pass: false,
-      msg: `"${name}" is predicted to be ${predictedAge} years old by Agify. You must be at least 21. Try a more distinguished name.`,
+      msg: `REYKJAVIK_TEMP_C is wrong. Live temp is ${liveRaw}°C → rounds to ${liveRounded}°C. You said ${userTemp}°C.`,
     };
   }
 
-  return { pass: true, msg: `${name} is predicted to be ${predictedAge} years old. Sufficiently ancient. ` };
+  return { pass: true, msg: `Reykjavik temperature verified: ${liveRaw}°C → ${liveRounded}°C ` };
 }
 
 function validateApodTitle(env, challenge) {
@@ -223,21 +224,23 @@ function validateTrivia(env, challenge) {
 }
 
 function validateDadJoke(env, challenge) {
-  const rating = parseInt(env.DAD_JOKE_RATING, 10);
-  if (isNaN(rating)) return { pass: false, msg: 'DAD_JOKE_RATING is missing or not a number.' };
-
-  if (rating < 1 || rating > 10) {
-    return { pass: false, msg: `DAD_JOKE_RATING must be between 1 and 10. Got: ${rating}` };
+  const userCount = parseInt(env.DAD_JOKE_CHAR_COUNT, 10);
+  if (isNaN(userCount)) {
+    return { pass: false, msg: 'DAD_JOKE_CHAR_COUNT is missing or not an integer.' };
   }
 
-  if (rating < 7) {
+  if (!challenge.dadJoke?.charCount) {
+    return { pass: false, msg: 'Dad joke not found in challenge file. Re-run npm run setup.' };
+  }
+
+  if (userCount !== challenge.dadJoke.charCount) {
     return {
       pass: false,
-      msg: `DAD_JOKE_RATING must be 7 or higher. You gave it a ${rating}/10. We are optimists here.\n    Joke: "${challenge.dadJoke?.joke}"\n    Try harder. Or re-run npm run setup for a new joke.`,
+      msg: `DAD_JOKE_CHAR_COUNT is wrong. The joke has ${challenge.dadJoke.charCount} characters, you said ${userCount}.\n    Joke: "${challenge.dadJoke.joke}"`,
     };
   }
 
-  return { pass: true, msg: `Dad joke rated ${rating}/10. The bar for joy is met. ` };
+  return { pass: true, msg: `Dad joke character count verified: ${userCount} characters ` };
 }
 
 // ─── Main Validation Runner ───────────────────────────────────
@@ -278,13 +281,13 @@ async function main() {
 
   const checks = [
     { name: 'OSRS Grand Exchange — Abyssal Whip', fn: () => validateOsrsWhip(env) },
-    { name: 'Agify Identity Verification', fn: () => validateDeveloperName(env) },
+    { name: 'Reykjavik Temperature (LIVE)', fn: () => validateReykjavikTemp(env) },
     { name: 'NASA APOD Title', fn: () => validateApodTitle(env, challenge) },
     { name: 'Humans in Space', fn: () => validateHumansInSpace(env, challenge) },
     { name: 'Crypto Vibes (LIVE)', fn: () => validateCryptoMood(env) },
     { name: 'Cat Fact Word Count', fn: () => validateCatFact(env, challenge) },
     { name: 'Trivia Answer', fn: () => validateTrivia(env, challenge) },
-    { name: 'Dad Joke Quality Rating', fn: () => validateDadJoke(env, challenge) },
+    { name: 'Dad Joke Character Count', fn: () => validateDadJoke(env, challenge) },
   ];
 
   const results = [];

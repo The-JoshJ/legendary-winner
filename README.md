@@ -86,27 +86,26 @@ OSRS_WHIP_PRICE=2450000
 
 ---
 
-### Challenge 2 — Agify Identity Verification
-**ENV VAR:** `DEVELOPER_NAME`
+### Challenge 2 — Current Temperature in Reykjavik, Iceland
+**ENV VAR:** `REYKJAVIK_TEMP_C`
 
-Enter your **first name**. The validation script will query [Agify.io](https://api.agify.io), which predicts a person's age based on their name.
+Fetch the current temperature in Reykjavik, Iceland and round it to the nearest integer (°C).
+
+**How to find it:**
+```bash
+curl "https://api.open-meteo.com/v1/forecast?latitude=64.1355&longitude=-21.8954&current=temperature_2m&timezone=auto"
+```
+Look at the `current.temperature_2m` field and round to the nearest whole number.
 
 **Rules:**
-- Agify must predict you are **at least 21 years old**
-- If your name predicts an age below 21, try a different (more distinguished) name
-- You can test your name at: `https://api.agify.io/?name=YOUR_NAME`
+- Must be an integer (no decimals)
+- Rounded using standard rounding: 4.5 → 5, 4.4 → 4
+- This is re-fetched **live** on every `npm run dev` — if the temperature changes, update your answer
 
 **Example:**
 ```
-DEVELOPER_NAME=Margaret
+REYKJAVIK_TEMP_C=7
 ```
-```bash
-# Test it yourself:
-curl "https://api.agify.io/?name=Margaret"
-# {"count":58502,"name":"margaret","age":62}  ✓
-```
-
-Names that are known to fail: Jayden (19), Brayden (18), Kaden (18). You know who you are.
 
 ---
 
@@ -228,23 +227,35 @@ TRIVIA_ANSWER=The Battle of Hastings
 
 ---
 
-### Challenge 8 — Dad Joke Quality Assessment
-**ENV VAR:** `DAD_JOKE_RATING`
+### Challenge 8 — Dad Joke Character Count
+**ENV VAR:** `DAD_JOKE_CHAR_COUNT`
 
-Rate the dad joke generated during setup on a scale of 1–10. 
+Count the **exact number of characters** in the dad joke generated during `npm run setup` — spaces, punctuation, and all.
 
 **How to find it:**
 - The joke is stored in `.setup-challenge.json` under `dadJoke.joke`
-- Also printed to your terminal during `npm run setup`
+- The character count is also stored under `dadJoke.charCount` (for verification after you count)
+
+**How to count:**
+```bash
+# bash
+joke="Why did the barber win the race? He took a short cut."
+echo -n "$joke" | wc -c
+
+# python
+python3 -c "print(len('YOUR JOKE HERE'))"
+
+# node
+node -e "console.log('YOUR JOKE HERE'.length)"
+```
 
 **Rules:**
-- Must be an integer between 1 and 10
-- Must be **7 or higher**. We are optimists. The joke deserves respect.
-- If you genuinely cannot rate the joke a 7+, re-run `npm run setup` for a fresh joke.
+- Must be the exact integer character count of the joke string
+- Spaces, punctuation, and apostrophes all count as characters
 
 **Example:**
 ```
-DAD_JOKE_RATING=8
+DAD_JOKE_CHAR_COUNT=53
 ```
 
 ---
@@ -259,9 +270,13 @@ Read the error output. Each failed challenge prints exactly what went wrong and 
 
 The Abyssal Whip price fluctuates. Go look it up fresh at [prices.runescape.wiki](https://prices.runescape.wiki/osrs/item/4151) and update `OSRS_WHIP_PRICE`.
 
-### "My name failed the Agify check"
+### "REYKJAVIK_TEMP_C keeps failing"
 
-Try a different name. Or your actual name. If your actual name predicts an age below 21, consider this a sign from the universe.
+The temperature changes. Fetch the current value:
+```bash
+curl "https://api.open-meteo.com/v1/forecast?latitude=64.1355&longitude=-21.8954&current=temperature_2m&timezone=auto"
+```
+Round `current.temperature_2m` to the nearest integer and update `.env.setup`.
 
 ### "CRYPTO_MOOD keeps failing"
 
@@ -289,13 +304,13 @@ npm run setup
 | # | Challenge | Validation Method | Freshness |
 |---|-----------|-------------------|-----------|
 | 1 | OSRS Whip Price | Live API fetch, ±2% tolerance | Live |
-| 2 | Developer Name Age | Live Agify.io lookup | Live |
+| 2 | Reykjavik Temperature | Live Open-Meteo fetch, exact rounded °C | Live |
 | 3 | NASA APOD Title | Cached at setup time | Cached |
 | 4 | Humans in Space | Cached at setup time | Cached |
 | 5 | Crypto Mood | Live CoinGecko fetch | Live |
 | 6 | Cat Fact Words | Cached at setup time | Cached |
 | 7 | Trivia Answer | Cached at setup time | Cached |
-| 8 | Dad Joke Rating | Cached at setup time | Cached |
+| 8 | Dad Joke Character Count | Cached at setup time | Cached |
 
 ---
 
@@ -315,7 +330,7 @@ npm run setup
 | API | Endpoint | Purpose |
 |-----|----------|---------|
 | [RS Wiki Prices](https://prices.runescape.wiki/api/v1/osrs/latest) | `?id=4151` | Abyssal Whip GE price |
-| [Agify.io](https://api.agify.io) | `?name={name}` | Age prediction by name |
+| [Open-Meteo](https://api.open-meteo.com/v1/forecast) | `?latitude=64.1355&longitude=-21.8954&current=temperature_2m` | Reykjavik temperature |
 | [NASA APOD](https://api.nasa.gov/planetary/apod) | `?api_key=DEMO_KEY` | Astronomy picture title |
 | [Open Notify](http://api.open-notify.org/astros.json) | — | Humans in space count |
 | [CoinGecko](https://api.coingecko.com/api/v3/simple/price) | `?ids=bitcoin&vs_currencies=usd` | BTC price |

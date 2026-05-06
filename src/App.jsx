@@ -10,11 +10,11 @@ const CHALLENGES = [
     api: 'prices.runescape.wiki',
   },
   {
-    emoji: '🧓',
-    title: 'Agify Identity Check',
-    desc: 'Provide your first name. Agify.io will predict your age. You must be predicted to be at least 21 years old. Sorry, Jayden.',
-    env: 'DEVELOPER_NAME',
-    api: 'api.agify.io',
+    emoji: '🧊',
+    title: 'Reykjavik Temperature',
+    desc: 'Fetch the current temperature in Reykjavik, Iceland via Open-Meteo. Round to the nearest integer (°C). Re-validated live on every npm run dev.',
+    env: 'REYKJAVIK_TEMP_C',
+    api: 'api.open-meteo.com',
   },
   {
     emoji: '🔭',
@@ -53,9 +53,9 @@ const CHALLENGES = [
   },
   {
     emoji: '😂',
-    title: 'Dad Joke Quality Assessment',
-    desc: 'Rate the dad joke generated during setup. Must be 7 or higher out of 10. We are optimists. The joke demands respect.',
-    env: 'DAD_JOKE_RATING',
+    title: 'Dad Joke Character Count',
+    desc: 'Count the exact number of characters (spaces and punctuation included) in the dad joke generated during setup. One correct answer. No vibes required.',
+    env: 'DAD_JOKE_CHAR_COUNT',
     api: 'icanhazdadjoke.com',
   },
 ]

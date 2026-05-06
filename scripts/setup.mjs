@@ -27,7 +27,7 @@ const COLORS = {
 
 const c = (color, text) => `${COLORS[color]}${text}${COLORS.reset}`;
 const bold = (text) => c('bright', text);
-const step = (n, text) => console.log(`\n${c('cyan', `[${n}/7]`)} ${bold(text)}`);
+const step = (n, text) => console.log(`\n${c('cyan', `[${n}/8]`)} ${bold(text)}`);
 const ok = (text) => console.log(`  ${c('green', '✓')} ${text}`);
 const fail = (text) => console.log(`  ${c('red', '✗')} ${text}`);
 const info = (text) => console.log(`  ${c('yellow', '→')} ${text}`);
@@ -65,20 +65,34 @@ async function fetchCatFact() {
 // 2. Trivia (Open Trivia DB)
 // ─────────────────────────────────────────────
 function decodeHtml(str) {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&ldquo;/g, '"')
-    .replace(/&rdquo;/g, '"')
-    .replace(/&lsquo;/g, "'")
-    .replace(/&rsquo;/g, "'");
+  // Named character references — common HTML entities from opentdb
+  const entities = {
+    '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"',
+    '&#039;': "'", '&apos;': "'",
+    '&ldquo;': '\u201C', '&rdquo;': '\u201D', '&lsquo;': '\u2018', '&rsquo;': '\u2019',
+    '&ndash;': '\u2013', '&mdash;': '\u2014', '&hellip;': '\u2026',
+    '&nbsp;': ' ', '&copy;': '\u00A9', '&reg;': '\u00AE',
+    '&agrave;': '\u00E0', '&aacute;': '\u00E1', '&acirc;': '\u00E2', '&atilde;': '\u00E3',
+    '&auml;': '\u00E4', '&aring;': '\u00E5', '&aelig;': '\u00E6', '&ccedil;': '\u00E7',
+    '&egrave;': '\u00E8', '&eacute;': '\u00E9', '&ecirc;': '\u00EA', '&euml;': '\u00EB',
+    '&igrave;': '\u00EC', '&iacute;': '\u00ED', '&icirc;': '\u00EE', '&iuml;': '\u00EF',
+    '&ograve;': '\u00F2', '&oacute;': '\u00F3', '&ocirc;': '\u00F4', '&otilde;': '\u00F5',
+    '&ouml;': '\u00F6', '&ugrave;': '\u00F9', '&uacute;': '\u00FA', '&ucirc;': '\u00FB',
+    '&uuml;': '\u00FC', '&yacute;': '\u00FD', '&yuml;': '\u00FF', '&ntilde;': '\u00F1',
+    '&Agrave;': '\u00C0', '&Aacute;': '\u00C1', '&Auml;': '\u00C4', '&Egrave;': '\u00C8',
+    '&Eacute;': '\u00C9', '&Iuml;': '\u00CF', '&Ntilde;': '\u00D1', '&Ouml;': '\u00D6',
+    '&Uuml;': '\u00DC', '&szlig;': '\u00DF',
+  };
+  // Replace named entities
+  let decoded = str.replace(/&[a-zA-Z]+;/g, (m) => entities[m] ?? m);
+  // Replace numeric entities (&#NNN; and &#xHH;)
+  decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  decoded = decoded.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)));
+  return decoded;
 }
 
 async function fetchTrivia() {
-  step(2, 'Generating trivia challenge...');
+  step(8, 'Generating trivia challenge...');
   const res = await fetchWithTimeout(
     'https://opentdb.com/api.php?amount=1&type=multiple&difficulty=hard'
   );
@@ -97,6 +111,23 @@ async function fetchTrivia() {
 }
 
 // ─────────────────────────────────────────────
+// 2. Reykjavik Temperature (Open-Meteo)
+// ─────────────────────────────────────────────
+async function fetchReykjavikTemp() {
+  step(2, 'Fetching current temperature in Reykjavik, Iceland...');
+  const res = await fetchWithTimeout(
+    'https://api.open-meteo.com/v1/forecast?latitude=64.1355&longitude=-21.8954&current=temperature_2m&timezone=auto'
+  );
+  if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}`);
+  const data = await res.json();
+  const raw = data.current.temperature_2m;
+  const rounded = Math.round(raw);
+  ok(`Reykjavik current temp: ${raw}°C → rounded: ${c('cyan', rounded + '°C')}`);
+  info('User must provide the exact rounded integer in Celsius');
+  return { raw, rounded };
+}
+
+// ─────────────────────────────────────────────
 // 3. Dad Joke (icanhazdadjoke.com)
 // ─────────────────────────────────────────────
 async function fetchDadJoke() {
@@ -106,13 +137,11 @@ async function fetchDadJoke() {
   });
   if (!res.ok) throw new Error(`icanhazdadjoke returned ${res.status}`);
   const data = await res.json();
-  ok('Dad joke retrieved. Brace yourself.');
+  const charCount = data.joke.length;
+  ok(`Dad joke retrieved (${charCount} characters). Brace yourself.`);
   info(`"${data.joke.slice(0, 100)}${data.joke.length > 100 ? '...' : ''}"`);
-  return { joke: data.joke };
+  return { joke: data.joke, charCount };
 }
-
-// ─────────────────────────────────────────────
-// 4. NASA APOD (api.nasa.gov with DEMO_KEY)
 // ─────────────────────────────────────────────
 async function fetchNasaApod() {
   step(4, 'Fetching NASA Astronomy Picture of the Day...');
@@ -208,13 +237,16 @@ function generateEnvTemplate(challenge) {
 OSRS_WHIP_PRICE=
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# CHALLENGE 2 — Agify Identity Verification
+# CHALLENGE 2 — Current Temperature in Reykjavik, Iceland
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Enter your FIRST NAME. Agify.io will predict your age based on it.
-# Agify must predict you are at LEAST 21 years old.
-# Young-sounding names will be rejected. Sorry, Jayden. Sorry, Brayden.
-# Try a more distinguished name if yours fails.
-DEVELOPER_NAME=
+# What is the current temperature in Reykjavik, Iceland?
+# Provide the value in degrees Celsius, ROUNDED to the nearest integer.
+# This is checked LIVE every time you run npm run dev.
+# Fetch it yourself:
+#   curl "https://api.open-meteo.com/v1/forecast?latitude=64.1355&longitude=-21.8954&current=temperature_2m&timezone=auto"
+# Look at: .current.temperature_2m — then round to the nearest whole number.
+# Temperature at setup time: ~${challenge.reykjavik?.rounded ?? '(fetch failed)'}°C (it WILL change!)
+REYKJAVIK_TEMP_C=
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # CHALLENGE 3 — NASA Astronomy Picture of the Day
@@ -266,18 +298,16 @@ CAT_FACT_WORD_COUNT=
 TRIVIA_ANSWER=
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# CHALLENGE 8 — Dad Joke Quality Assessment
+# CHALLENGE 8 — Dad Joke Character Count
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Rate the dad joke in .setup-challenge.json on a scale of 1–10.
-# You MUST give it a rating of 7 or higher. We are optimists here.
-# If you genuinely can't rate it 7+, re-run npm run setup for a new joke.
-# The joke: "${challenge.dadJoke.joke}"
-DAD_JOKE_RATING=
+# Count the EXACT number of characters (including spaces and punctuation)
+# in the dad joke stored in .setup-challenge.json under dadJoke.joke.
+# Use: joke.length in JS, len(joke) in Python, \${#joke} in bash, etc.
+# The joke: "${challenge.dadJoke?.joke ?? '(fetch failed)'}"
+# Character count at setup time: ${challenge.dadJoke?.charCount ?? '(fetch failed)'}
+DAD_JOKE_CHAR_COUNT=
 `;
 }
-
-// ─────────────────────────────────────────────
-// Main
 // ─────────────────────────────────────────────
 async function main() {
   console.log('\n' + c('magenta', '╔══════════════════════════════════════════════════════╗'));
@@ -290,12 +320,13 @@ async function main() {
 
   const tasks = [
     ['catFact', fetchCatFact],
-    ['trivia', fetchTrivia],
+    ['reykjavik', fetchReykjavikTemp],
     ['dadJoke', fetchDadJoke],
     ['apod', fetchNasaApod],
     ['space', fetchHumansInSpace],
     ['btc', fetchBtcPrice],
     ['osrs', fetchOsrsWhipPrice],
+    ['trivia', fetchTrivia],
   ];
 
   for (const [key, fn] of tasks) {
