@@ -1,0 +1,328 @@
+# 🏆 Legendary Winner
+
+A Vite + React application with an **absolutely brutal setup process**. The dev server will not start until you complete **8 API-verified challenges**. No exceptions. No shortcuts.
+
+---
+
+## Prerequisites
+
+- Node.js ≥ 18 (native `fetch` required)
+- An internet connection
+- Patience
+- A respect for cats
+
+---
+
+## Setup Overview
+
+```
+npm install           # Install dependencies
+npm run setup         # Generate your personal challenge set
+# ... fill in .env.setup ...
+npm run dev           # Validates all 8 challenges, then starts Vite
+```
+
+Every time you run `npm run dev`, challenges 1 and 5 are validated against **live API data**. If Bitcoin crosses a price tier while you're working, you will need to update your `.env.setup` and try again.
+
+---
+
+## Step 1 — Install Dependencies
+
+```bash
+npm install
+```
+
+Standard. You know how to do this.
+
+---
+
+## Step 2 — Generate Your Challenge Set
+
+```bash
+npm run setup
+```
+
+This script contacts **7 public APIs** to generate your personal challenge file. It creates:
+
+- `.setup-challenge.json` — cached challenge data (cat fact, trivia Q&A, dad joke, APOD title, space crew)
+- `.env.setup` — your answers template (fill this in)
+
+Both files are git-ignored. **Do not commit them.**
+
+If any API is temporarily unavailable, re-run `npm run setup` to retry.
+
+---
+
+## Step 3 — Fill In `.env.setup`
+
+Open `.env.setup` in your editor and complete all 8 fields. Details for each challenge are below.
+
+---
+
+## The 8 Challenges
+
+### Challenge 1 — RuneScape Grand Exchange: Abyssal Whip
+**ENV VAR:** `OSRS_WHIP_PRICE`
+
+Look up the current Grand Exchange price of the **Abyssal Whip** (item ID: 4151).
+
+**How to find it:**
+- Visit [https://prices.runescape.wiki/osrs/item/4151](https://prices.runescape.wiki/osrs/item/4151)
+- Or check the in-game Grand Exchange
+- Or call the API yourself:
+  ```bash
+  curl "https://prices.runescape.wiki/api/v1/osrs/latest?id=4151"
+  ```
+
+**Rules:**
+- Must be an integer (no commas, no "gp")
+- Must be within **±2%** of the live price at the time you run `npm run dev`
+- The price is re-fetched live every time. If it moves, update your answer.
+
+**Example:**
+```
+OSRS_WHIP_PRICE=2450000
+```
+
+---
+
+### Challenge 2 — Agify Identity Verification
+**ENV VAR:** `DEVELOPER_NAME`
+
+Enter your **first name**. The validation script will query [Agify.io](https://api.agify.io), which predicts a person's age based on their name.
+
+**Rules:**
+- Agify must predict you are **at least 21 years old**
+- If your name predicts an age below 21, try a different (more distinguished) name
+- You can test your name at: `https://api.agify.io/?name=YOUR_NAME`
+
+**Example:**
+```
+DEVELOPER_NAME=Margaret
+```
+```bash
+# Test it yourself:
+curl "https://api.agify.io/?name=Margaret"
+# {"count":58502,"name":"margaret","age":62}  ✓
+```
+
+Names that are known to fail: Jayden (19), Brayden (18), Kaden (18). You know who you are.
+
+---
+
+### Challenge 3 — NASA Astronomy Picture of the Day
+**ENV VAR:** `NASA_APOD_TITLE`
+
+Enter the title of today's NASA Astronomy Picture of the Day, **exactly as it appears**.
+
+**How to find it:**
+- After running `npm run setup`, the title is stored in `.setup-challenge.json` under `apod.title`
+- You can also visit: [https://apod.nasa.gov/apod/astropix.html](https://apod.nasa.gov/apod/astropix.html)
+- Or call the API:
+  ```bash
+  curl "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY"
+  ```
+
+**Rules:**
+- Comparison is **case insensitive**
+- The title is cached at setup time — it will be the same until you re-run `npm run setup` (which changes daily)
+
+**Example:**
+```
+NASA_APOD_TITLE=The Tarantula Zone
+```
+
+---
+
+### Challenge 4 — Humans in Space
+**ENV VAR:** `HUMANS_IN_SPACE`
+
+How many humans are currently in space? Enter the **exact integer**.
+
+**How to find it:**
+- Cached in `.setup-challenge.json` under `space.count` (along with crew names)
+- Verify live at: [http://api.open-notify.org/astros.json](http://api.open-notify.org/astros.json)
+
+**Rules:**
+- Must be an exact integer match against the value cached at setup time
+- If crew has changed since you ran `npm run setup`, re-run setup to re-cache
+
+**Example:**
+```
+HUMANS_IN_SPACE=7
+```
+
+---
+
+### Challenge 5 — Crypto Vibes Calibration ⚡ LIVE
+**ENV VAR:** `CRYPTO_MOOD`
+
+Check the **live Bitcoin (BTC/USD) price** and enter the corresponding mood string.
+
+| BTC Price | Required Value |
+|-----------|---------------|
+| > $80,000 | `LASER_EYES`  |
+| > $60,000 | `BULLISH`     |
+| > $40,000 | `COPING`      |
+| > $20,000 | `BEARISH`     |
+| ≤ $20,000 | `NGMI`        |
+
+**How to find live BTC price:**
+```bash
+curl "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+```
+
+**Rules:**
+- This check is **re-validated live** every time you run `npm run dev`
+- If BTC crosses a price tier while your server is down, update `.env.setup` before restarting
+- Value is **case sensitive** — must be exactly as shown in the table above
+
+**Example:**
+```
+CRYPTO_MOOD=COPING
+```
+
+---
+
+### Challenge 6 — Cat Fact Word Count
+**ENV VAR:** `CAT_FACT_WORD_COUNT`
+
+Count the **exact number of words** in the cat fact generated during `npm run setup`.
+
+**How to find it:**
+- The full cat fact is stored in `.setup-challenge.json` under `catFact.fact`
+- The word count uses `String.split(/\s+/)` — whitespace-delimited tokens
+- Also printed to your terminal during `npm run setup`
+
+**Rules:**
+- Must be an exact integer
+- Words are split on whitespace (`\s+`). Hyphenated words count as one word. Punctuation attached to words counts as part of that word.
+
+**Example:**
+If the fact is `"Cats sleep 70% of their lives."` → 6 words → `CAT_FACT_WORD_COUNT=6`
+
+```
+CAT_FACT_WORD_COUNT=29
+```
+
+---
+
+### Challenge 7 — Hard Trivia Question
+**ENV VAR:** `TRIVIA_ANSWER`
+
+Answer the trivia question generated from the [Open Trivia Database](https://opentdb.com) during setup.
+
+**How to find it:**
+- The question, answer options, and correct answer are all in `.setup-challenge.json` under `trivia`
+- Category and question are printed to your terminal during `npm run setup`
+- Difficulty: **Hard**
+
+**Rules:**
+- Comparison is **case insensitive**
+- Answer must match exactly (character for character, punctuation included)
+
+**Example:**
+```
+TRIVIA_ANSWER=The Battle of Hastings
+```
+
+---
+
+### Challenge 8 — Dad Joke Quality Assessment
+**ENV VAR:** `DAD_JOKE_RATING`
+
+Rate the dad joke generated during setup on a scale of 1–10. 
+
+**How to find it:**
+- The joke is stored in `.setup-challenge.json` under `dadJoke.joke`
+- Also printed to your terminal during `npm run setup`
+
+**Rules:**
+- Must be an integer between 1 and 10
+- Must be **7 or higher**. We are optimists. The joke deserves respect.
+- If you genuinely cannot rate the joke a 7+, re-run `npm run setup` for a fresh joke.
+
+**Example:**
+```
+DAD_JOKE_RATING=8
+```
+
+---
+
+## Troubleshooting
+
+### "I ran npm run dev and it failed"
+
+Read the error output. Each failed challenge prints exactly what went wrong and what value was expected. Fix the relevant field in `.env.setup` and try again.
+
+### "The OSRS price check keeps failing"
+
+The Abyssal Whip price fluctuates. Go look it up fresh at [prices.runescape.wiki](https://prices.runescape.wiki/osrs/item/4151) and update `OSRS_WHIP_PRICE`.
+
+### "My name failed the Agify check"
+
+Try a different name. Or your actual name. If your actual name predicts an age below 21, consider this a sign from the universe.
+
+### "CRYPTO_MOOD keeps failing"
+
+BTC moved. Check the live price:
+```bash
+curl "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+```
+Update `CRYPTO_MOOD` in `.env.setup` according to the tier table.
+
+### "An API was unavailable during setup"
+
+Re-run `npm run setup`. It will attempt all fetches again. If `.env.setup` already exists, it will **not** be overwritten — you'll need to manually delete it first or edit it.
+
+### "I want to start over"
+
+```bash
+rm .setup-challenge.json .env.setup
+npm run setup
+```
+
+---
+
+## What Gets Validated
+
+| # | Challenge | Validation Method | Freshness |
+|---|-----------|-------------------|-----------|
+| 1 | OSRS Whip Price | Live API fetch, ±2% tolerance | Live |
+| 2 | Developer Name Age | Live Agify.io lookup | Live |
+| 3 | NASA APOD Title | Cached at setup time | Cached |
+| 4 | Humans in Space | Cached at setup time | Cached |
+| 5 | Crypto Mood | Live CoinGecko fetch | Live |
+| 6 | Cat Fact Words | Cached at setup time | Cached |
+| 7 | Trivia Answer | Cached at setup time | Cached |
+| 8 | Dad Joke Rating | Cached at setup time | Cached |
+
+---
+
+## File Reference
+
+| File | Purpose | Git-tracked? |
+|------|---------|-------------|
+| `scripts/setup.mjs` | Generates challenge data | ✅ Yes |
+| `scripts/validate.mjs` | Validates answers, called by `npm run dev` | ✅ Yes |
+| `.setup-challenge.json` | Cached challenge data | ❌ No (gitignored) |
+| `.env.setup` | Your answers | ❌ No (gitignored) |
+
+---
+
+## APIs Used
+
+| API | Endpoint | Purpose |
+|-----|----------|---------|
+| [RS Wiki Prices](https://prices.runescape.wiki/api/v1/osrs/latest) | `?id=4151` | Abyssal Whip GE price |
+| [Agify.io](https://api.agify.io) | `?name={name}` | Age prediction by name |
+| [NASA APOD](https://api.nasa.gov/planetary/apod) | `?api_key=DEMO_KEY` | Astronomy picture title |
+| [Open Notify](http://api.open-notify.org/astros.json) | — | Humans in space count |
+| [CoinGecko](https://api.coingecko.com/api/v3/simple/price) | `?ids=bitcoin&vs_currencies=usd` | BTC price |
+| [Cat Facts](https://catfact.ninja/fact) | — | Random cat fact |
+| [Open Trivia DB](https://opentdb.com/api.php) | `?amount=1&type=multiple&difficulty=hard` | Trivia question |
+| [icanhazdadjoke](https://icanhazdadjoke.com/) | — | Dad joke |
+
+---
+
+*Good luck. You'll need it.*
